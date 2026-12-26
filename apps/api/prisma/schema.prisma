@@ -304,6 +304,8 @@ enum NotificationType {
   OUTREACH_FOLLOW_UP
   /** Org: a candidate answered an outreach message. */
   OUTREACH_REPLY
+  /** Anyone: a "next step" reminder for a new account that stopped part-way (ActivationNudgeJob). */
+  ACTIVATION_NUDGE
 }
 
 enum NotificationChannel {
@@ -382,6 +384,12 @@ model User {
   /// AiConsentGuard on session-start endpoints. Null = not yet agreed.
   aiConsentAt  DateTime?
 
+  /// Set by the one-click "Stop these tips" link in an activation nudge
+  /// email (or the matching setting). Activation nudges never go to a user
+  /// with this set; transactional emails (applications, pipeline, billing)
+  /// are not affected. Null = still receiving them.
+  productEmailsOptOutAt DateTime?
+
   profile                   CandidateProfile?
   attempts                  Attempt[]
   badges                    Badge[]
@@ -413,6 +421,7 @@ model User {
   deviceTokens              DeviceToken[]
   helpQuestions             HelpQuestion[]
   outreachCampaignsCreated  OutreachCampaign[]  @relation("OutreachCampaignCreatedBy")
+  activationNudges          ActivationNudge[]
 }
 
 // ---------- Push notifications (FCM) ----------
@@ -3900,4 +3909,41 @@ model OrgApiKey {
   createdAt       DateTime     @default(now())
 
   @@index([orgId])
+}
+
+// ---------- Activation nudges (growth) ----------
+
+/**
+ * The "next step" emails new accounts get when they stop part-way through
+ * getting started. One per step, so the key doubles as the record that it
+ * went out (see ActivationNudgeJob and activation-nudges.rules.ts).
+ */
+enum ActivationNudgeKey {
+  CANDIDATE_ADD_SKILLS
+  CANDIDATE_FIRST_CHECK
+  CANDIDATE_FINISH_CHECK
+  CANDIDATE_USE_BADGE
+  ORG_FINISH_SETUP
+  EMPLOYER_FIRST_JOB
+  EMPLOYER_PUBLISH_JOB
+  EMPLOYER_REVIEW_APPLICANTS
+  RECRUITER_FIRST_CLIENT
+  RECRUITER_FIRST_CANDIDATE
+}
+
+/**
+ * One row per nudge sent. Unique on (userId, key): the row is created
+ * before the email goes, so two API tasks running the same cron can never
+ * both send it. Conversion is not stored: the admin report counts a nudge
+ * as converted once its user no longer qualifies for it.
+ */
+model ActivationNudge {
+  id     String             @id @default(uuid())
+  userId String
+  user   User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key    ActivationNudgeKey
+  sentAt DateTime           @default(now())
+
+  @@unique([userId, key])
+  @@index([sentAt])
 }

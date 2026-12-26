@@ -18,7 +18,8 @@ export interface NotificationCta {
 
 const BRAND_COLOR = '#5B4FE0'; // matches apps/web's --brand-600 / --indigo
 
-export function renderNotificationEmail(bodyHtml: string, cta: NotificationCta): string {
+/** footerHtml: optional small print under the button (e.g. an opt-out link). */
+export function renderNotificationEmail(bodyHtml: string, cta: NotificationCta, footerHtml = ''): string {
   return `
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f7;padding:32px 0;">
   <tr>
@@ -39,6 +40,7 @@ export function renderNotificationEmail(bodyHtml: string, cta: NotificationCta):
                 </td>
               </tr>
             </table>
+            ${footerHtml}
           </td>
         </tr>
       </table>

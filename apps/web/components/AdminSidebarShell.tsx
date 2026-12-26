@@ -69,6 +69,10 @@ const GROUPS: NavGroup[] = [
     items: [{ kind: 'link', href: '/admin/candidates', label: 'Candidate Management', icon: 'candidates' }],
   },
   {
+    label: 'Growth',
+    items: [{ kind: 'link', href: '/admin/growth', label: 'Activation & Nudges', icon: 'dashboard' }],
+  },
+  {
     label: 'Billing',
     items: [
       { kind: 'link', href: '/admin/billing', label: 'Billing Profiles', icon: 'billingProfiles' },
